@@ -29,11 +29,14 @@
   December 2026
 ]
 
-Madreperla is a private messenger for exactly two phones. They are paired in
-person, then exchange short texts and voice calls, encrypted from one phone to
-the other. This document describes all of its cryptography: the pairing, the
-message channel, the calls, the storage on the phone and the transports. It is
-complete enough to write an interoperable implementation of the encryption.
+Madreperla is a private messenger between phones paired two by two. Two
+phones are paired in person, then exchange short texts, photos, voice memos
+and calls, encrypted from one phone to the other. A phone may be paired with
+several people, one pair each: every pair has its own root, channel and
+mailbox, and nothing ties one pair to another but the phone that holds them.
+This document describes all of its cryptography: the pairing, the message
+channel, the calls, the storage on the phone and the server. It is complete
+enough to write an interoperable implementation of the encryption.
 
 = Algorithms <algorithms>
 
@@ -47,16 +50,14 @@ own. It combines published algorithms:
   [ChaCha20-Poly1305], [Messages, calls, storage; TLS], [RFC 8439],
   [HKDF-SHA256], [Every key derivation], [RFC 5869],
   [SHA-256], [Pairing transcript and commitment, mailbox names], [NIST FIPS 180-4],
-  [HMAC-SHA256], [Proof of pairing on a direct link], [RFC 2104],
   [Argon2id], [Key derived from the PIN], [RFC 9106],
-  [Ed25519], [Identity of the onion service], [RFC 8032],
-  [TLS 1.3], [Connections to the relay, with its standard cipher suites], [RFC 8446],
+  [TLS 1.3], [Connections to the server, with its standard cipher suites], [RFC 8446],
   [X25519MLKEM768], [TLS key exchange, preferred], [RFC 10024],
   [AES-256-GCM], [Android storage, by the operating system], [NIST SP 800-38D],
 )
 
-Two transports also use Tor, through the Arti library. Tor's protocol is
-defined by the Tor Project's public specifications
+One of the roads to the server also uses Tor, through the Arti library. Tor's
+protocol is defined by the Tor Project's public specifications
 (#link("https://spec.torproject.org")[spec.torproject.org]), not by a standards
 body.
 
@@ -83,18 +84,17 @@ screens. The _offerer_ shows the first and the last, the _responder_ the second.
 
 + The offerer generates an ephemeral ML-KEM-768 key pair $(italic("ek"),
   italic("dk"))$ and a random number $r$ of 32 bytes, and shows the text
-  $ O = italic("prefix") || #raw(":O:") || #raw("base64url") (t || sha(r) || italic("ek")) $
+  $ O = #raw("MPD2:O:") || #raw("base64url") (t || sha(r) || italic("ek")) $
   where $t$ is the time in Unix seconds, on 8 bytes, and $italic("ek")$ takes
-  1184 bytes. The prefix names the transport: `MP2` for the relay, `MPT2` for
-  Tor, `MPD2` for the detour (@transports).
+  1184 bytes.
 + The responder refuses an offer whose $t$ is more than 30 seconds in its
   future, or at least 300 seconds old. It encapsulates to $italic("ek")$, which
   gives a shared secret $s$ and a ciphertext $c$ of 1088 bytes, and shows
-  $ R = italic("prefix") || #raw(":R:") || #raw("base64url") (sha(O) || c) $
+  $ R = #raw("MPD2:R:") || #raw("base64url") (sha(O) || c) $
 + The offerer refuses a reply whose digest is not that of its own offer, or one
   scanned 300 seconds or more after it made the offer. It decapsulates $c$ to
   obtain $s$, and only then reveals its number:
-  $ V = italic("prefix") || #raw(":V:") || #raw("base64url") (r) $
+  $ V = #raw("MPD2:V:") || #raw("base64url") (r) $
   It does so for one reply. Another pairing takes another offer.
 + The responder refuses a number whose digest is not the one in $O$.
 + Both compute, over the exact texts shown:
@@ -112,8 +112,8 @@ channel and is not stored.
 
 == Keys
 
-From the root, both phones derive a secret that names the pair to the
-transports, and one hash ratchet for each direction:
+From the root, both phones derive a secret that names the pair to the server,
+and one hash ratchet for each direction:
 
 $ italic("token") &= italic("KDF")(italic("root"), #l("madreperla/v1/mailbox")) \
   italic("CK")^a_1 &= italic("KDF")(italic("root"), #l("madreperla/v1/chain/a")) \
@@ -134,6 +134,17 @@ offerer, `01` for the responder), and $n$ on 8 bytes. The padding adds one byte
 `80`, then zero bytes up to a multiple of 256. A packet takes at most 65 536
 bytes, and a text at most 4000 characters.
 
+A photo is a JPEG kept to what draws its picture: before it is sealed, the
+phone removes the application segments but JFIF's, the colour profile and
+Adobe's colour transform, the comments, and whatever follows the end of the
+image. Where it was taken, when, with which camera, its thumbnails and the
+second pictures some cameras add all go.
+
+A voice memo is the microphone's sound coded with Opus, as a call's
+(@calls), in packets of 20 ms at 24 kbit/s, up to 12 kHz of sound, without
+redundancy, for the channel loses nothing. It lasts at most ten minutes; the
+receiver keeps no more of a longer one.
+
 The payload $m$ starts with a byte that gives its kind. Lengths and times are
 variable-length integers: seven bits per byte, least significant group first,
 with the high bit set on every byte but the last.
@@ -145,21 +156,38 @@ with the high bit set on every byte but the last.
   [`01`], [Call], [call number (16 bytes), call key (32 bytes), time of the offer in Unix seconds],
   [`02`], [Answer], [call number (16 bytes)],
   [`03`], [Hang up], [call number (16 bytes)],
+  [`04`], [Photo], [length in bytes, then the JPEG],
+  [`05`], [Piece], [how many pieces follow, then length in bytes, then the bytes],
+  [`06`], [Memo], [how many Opus packets, then each one's length in bytes and its bytes],
+  [`07`], [Farewell], [nothing],
 )
+
+A payload of 65 254 bytes or more goes in pieces of 65 254 bytes, the last
+one shorter, in packets of consecutive numbers; joined in order, their bytes
+are the payload. A
+payload takes at most 4 MiB, and a phone seals none in pieces while 8 MiB of
+its packets wait to be delivered. The receiver opens the payload with its last
+piece. A piece that does not follow the one before begins anew, and a whole
+payload abandons the pieces before it, whose rest never came.
+
+A Farewell is the last packet of a pair. Its sender unpaired: it keeps the
+pair until the server holds the Farewell, then forgets the pair, its keys and
+its mailbox. Its receiver seals nothing more to the pair, and keeps what it
+was told until its person removes the pair.
 
 == Sending and receiving
 
 The sender replaces $italic("CK")_n$ by $italic("CK")_(n+1)$ in the same write
 to storage that records the packet, before the packet leaves the phone. It
-sends the packet again, unchanged, until the server or the other phone confirms
-that it has it.
+sends the packet again, unchanged, until the server confirms that it has it.
 
 The receiver refuses a packet from the wrong sender, or one numbered more than
 1024 past the next packet it expects. It ignores a number it has already
 opened, and skips the numbers that never came. Its chain moves only if the tag
 is valid, so a forged packet changes nothing. The chain kept in storage moves
-past a packet only once the person has seen it; a packet opened but never shown
-is opened again after the next unlocking.
+past a packet only once the person has seen it, and the person sees a payload
+in pieces only once it is whole; a packet opened but never shown is opened
+again after the next unlocking.
 
 = Calls <calls>
 
@@ -190,11 +218,14 @@ output. After each wrong PIN the phone waits longer before the next attempt: 1
 second, then twice as long each time, up to one hour. The attempt is recorded
 before the key is derived.
 
-The state of the channel $S$ (the token, the two chains and the packets not yet
-delivered) is sealed again each time it changes, under a key of its own, from a
-new random salt $s_2$ of 32 bytes:
-$ Seal(Expand(K, #l("madreperla/local-channel/v1") || s_2, 32),
-  #l("madreperla/local-channel/v1"), S) $
+Each pair's state $S$ (the token, the two chains, the packets not yet
+delivered, and the name and the pearl the person gave the pair's other person)
+is sealed apart, and again each time it changes, under a key of its own, from
+a new random salt $s_2$ of 32 bytes:
+$ Seal(Expand(K, #l("madreperla/local-pair/v1") || s_2, 32),
+  #l("madreperla/local-pair/v1"), S) $
+Beside it, unsealed, the phone keeps the first eight bytes of the name of the
+pair's mailbox, which names the pair on the phone.
 
 The whole record is also entrusted to the operating system: on an iPhone, to
 the Keychain, for this device alone and only while it is unlocked; on Android,
@@ -202,67 +233,64 @@ encrypted by AES-256-GCM under a key of the Android Keystore. The conversation
 itself is never stored. It exists in memory, and is forgotten when the app is
 left, except during a call.
 
-= Transports <transports>
-
-The encryption above is the same whatever carries it. Each app uses one of three
-transports.
-
-== Relay
+= The server <server>
 
 A server keeps each packet until the other phone takes it. The phone reaches it
 over HTTPS, with TLS 1.3 only, the X25519MLKEM768 key exchange being preferred
 to X25519. The token, in `base64url`, is the bearer credential of every request
 that concerns the pair; the server names the mailbox by $sha(italic("token"))$
-and stores that name, never the token. It forgets packets once their recipient reports
-having seen them. Audio goes through the same server, as UDP datagrams, or on an
-HTTPS stream when datagrams do not get through; there each datagram follows its
-length on 2 bytes.
+and stores that name, never the token. It forgets packets once their recipient
+reports having seen them, and hands them over in order, up to 1 MiB in one
+answer, the packet that passes it included. Audio goes through the same server, as UDP datagrams,
+or on an HTTPS stream when datagrams do not get through; there each datagram
+follows its length on 2 bytes.
 
-== Detour
+Each phone takes the first of three roads that leads to the server. The
+encryption above is the same on all of them.
 
-The detour is the relay, reached in two ways. While the server's address
-answers, the phone uses it as above. When it does not, the phone reaches the
-same server at its onion address, through Tor, entered by webtunnel bridges that
-the server handed the pair beforehand, or directly if it holds none. Webtunnel is a transport of the Tor
-Project that carries Tor inside an ordinary HTTPS connection to a website.
++ *Straight*, to the server's own address.
++ *Through a passage*: another server, which looks like an ordinary website, and
+  whose secret path carries a stream of bytes to the server and to nowhere else.
+  The phone speaks TLS to the server inside, as above.
++ *Through Tor*, to the server's onion address, entered by webtunnel bridges, or
+  directly if the phone holds none. Webtunnel is a transport of the Tor Project
+  that carries Tor inside an ordinary HTTPS connection to a website.
 
-== Direct link
+The server hands the pair its passages and bridges beforehand. Audio goes as
+datagrams on the straight road alone.
 
-The two phones talk to each other through a Tor onion service, with no mailbox
-between them. Its Ed25519 seed is
-$italic("KDF")(italic("token"), #l("madreperla/tor/onion/v1"))$, so that only
-the two phones know its address. The offerer hosts it and the responder connects
-to port 443. Tor authenticates the service. To authenticate the client, the
-service sends 32 random bytes $r$, the client answers
-$"HMAC-SHA256"(italic("token"), #l("madreperla/tor/client/v1") || r)$, and the
-service replies `01` if it is correct.
-
-Frames follow in both directions: a kind on 1 byte, a length on 4 bytes, then
-the data. The kinds are `01` for a packet (@messages), `02` for a datagram of
-audio (@calls), `03` for the number of the last packet seen, on 8 bytes, and
-`04` for an empty sign of life. A server only wakes the other phone. Its bearer
-credential is
-$italic("KDF")(italic("token"), #l("madreperla/tor/notifications/v1"))$, from
-which neither the token nor the onion address can be computed.
+So that the server can wake a phone whose app is closed, each phone hands it,
+under each pair's token, the token its push service gave it, and the number
+of the pearl it shows that pair's other person with, from 0 to 6. The server
+adds that pearl's coloured disc to the notices of that pair: a locked phone
+paired with several people tells whom a message or a call comes from by its
+colour, and by nothing else.
 
 = What others learn <others>
 
 No server holds a key that opens a message or a call.
 
 - *The server* sees the name of the mailbox, which side sends, the number and the
-  padded length of each packet, the times, the calls' numbers, the tokens of the
-  push services, and the phone's IP address unless it comes through Tor.
+  padded length of each packet, and so a photo's or a memo's approximate length, the times, the calls' numbers, when the called
+  phone rings and is picked up, the tokens of the push services, the pearls'
+  numbers, and the phone's IP address unless it comes through a passage or
+  Tor. A phone paired with several people hands the same push token to each of
+  their mailboxes, and comes from the same address: the server can tell which
+  mailboxes belong to one phone, and so who talks with whom.
+- *A passage* sees the phone's IP address, when it is there, and how many bytes go
+  by. It sees no request, and cannot pass for the server.
 - *Apple's or Google's push service* learns that a message or a call is waiting,
-  and when. The notification holds a symbol, or the number of the call that
-  rings, and never any content.
-- *The network* sees a connection to the server, or to Tor or a webtunnel
-  website.
+  and when. The notification holds a symbol and the disc of a pearl, or the
+  number of the call that rings and its pearl's number, and never any
+  content.
+- *The network* sees a connection to the server, or to the website of a passage or
+  of a webtunnel bridge, or to Tor.
 
 = Security and limits <limits>
 
 *Against a quantum computer.* The pairing rests on ML-KEM-768 and everything
 after it on symmetric keys of 256 bits, so recorded messages and calls stay
-closed. The Tor links are not claimed to have this property.
+closed. Tor itself is not claimed to have this property.
 
 *Past messages.* Each message key is used once, and the chains only move forward.
 Whoever copies a phone's state cannot open the packets already sent or already
@@ -347,15 +375,8 @@ dfbca3c6463c176ce0e90d03f3d1cbebe62acddcd0815a4daa605a11a8e4b9af54a887588b359fa0
 fff0fced812488203b4d5d7cdcc00fba6d17004c9ab8b2714e36ad4f1862ea08301c11cf2c345cb4046f53e88d2cbb28
 ```
 
-With $s_2 = 06^32$, the key that seals the channel is
+With $s_2 = 06^32$, the key that seals a pair is
 
 ```
-b49410652c7c04138e9afb9494480b177174c79d597ff9710386adc5ea3fb8e5
-```
-
-*Direct link.* With a token $08^32$, the onion address and the credential for notifications are
-
-```
-xrcuhadnyrz7sm5upeixxq6crn6ygir3sf3jz5onklunowl5o7fjtyad.onion
-1QwLynK0QCKjJIp0AXF1x12Npr-qjzFcPyD0DN9PeNE
+597f8a4565af525906e0ef15b2675cd263720b1f9c332b139b4fa468e2df60c6
 ```
