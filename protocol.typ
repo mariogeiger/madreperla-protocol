@@ -50,7 +50,7 @@ own. It combines published algorithms:
   [ChaCha20-Poly1305], [Messages, calls, storage; TLS], [RFC 8439],
   [HKDF-SHA256], [Every key derivation], [RFC 5869],
   [SHA-256], [Pairing transcript and commitment, mailbox names], [NIST FIPS 180-4],
-  [Argon2id], [Key derived from the PIN], [RFC 9106],
+  [Argon2id], [Key derived from the secret], [RFC 9106],
   [TLS 1.3], [Connections to the server, with its standard cipher suites], [RFC 8446],
   [X25519MLKEM768], [TLS key exchange, preferred], [RFC 10024],
   [AES-256-GCM], [Android storage, by the operating system], [NIST SP 800-38D],
@@ -193,7 +193,7 @@ again after the next unlocking.
 
 A call is offered by a Call payload, with a random 16-byte number and a random
 32-byte key $k$, and taken up by an Answer payload. An offer rings for 60
-seconds, and for 60 more once the person accepts it, the time to enter the PIN.
+seconds, and for 60 more once the person accepts it, the time to enter the secret.
 
 Each side seals its audio under its own key:
 $ k_a = italic("KDF")(k, #l("madreperla/v1/audio/a")), quad
@@ -209,14 +209,26 @@ takes at most 1200 bytes.
 
 = Storage on the phone <storage>
 
-The person chooses a PIN of six digits, which never leaves the phone and plays
-no part in the pairing. On first use, the phone draws a storage key $K$ of 32
-bytes and a salt $s_1$ of 16 bytes, and keeps $K$ only as
-$ Seal("Argon2id"("PIN", s_1), #l("madreperla/local-storage-key/v1"), K) $
+The person chooses a secret, which never leaves the phone and plays no part
+in the pairing: a PIN of six digits, or a pattern drawn through a grid of 3×3
+dots, as on Android: four dots or more, none twice, and a stroke that passes
+over a dot not yet drawn draws it. The secret enters the derivation as bytes:
+a PIN's six ASCII digits; a pattern's dots in the order drawn, numbered 1 to 9
+as on a keypad, as the bytes 1 to 9, which no PIN's are. On first use, the
+phone draws a storage key $K$ of 32 bytes and a salt $s_1$ of 16 bytes, and
+keeps $K$ only as
+$ Seal("Argon2id"("secret", s_1), #l("madreperla/local-storage-key/v1"), K) $
 with Argon2id version 1.3, 64 MiB of memory, 3 passes, 1 lane and 32 bytes of
-output. After each wrong PIN the phone waits longer before the next attempt: 1
-second, then twice as long each time, up to one hour. The attempt is recorded
-before the key is derived.
+output, beside which of the two reads the secret. After each wrong secret the
+phone waits longer before the next attempt: 1 second, then twice as long each
+time, up to one hour. The attempt is recorded before the key is derived; a
+secret that the lock cannot read, such as a PIN where a pattern is asked, costs
+none.
+
+To change the secret, the person enters it first, then chooses a new one, PIN
+or pattern. The phone draws a new salt $s_1$ and seals the same $K$ under the
+new secret, in place of the old seal: each key that wraps $K$ seals it once,
+and what $K$ seals stays as it is.
 
 Each pair's state $S$ (the token, the two chains, the packets not yet
 delivered, and the name and the pearl the person gave the pair's other person)
@@ -308,7 +320,8 @@ fresh, and must give the offerer a reply before seeing $r$. By then, the digits
 of both phones are beyond its choice. One attempt succeeds with a probability of
 $10^(-12)$, and each new attempt needs the two people to start again.
 
-*The PIN.* Six digits are only a million possibilities. Argon2id slows down
+*The secret.* Six digits are only a million possibilities, and the patterns
+389 112. Argon2id slows down
 guessing but does not prevent it: against someone who extracts the record, the
 protection is that of the operating system.
 
