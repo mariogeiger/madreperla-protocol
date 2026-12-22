@@ -189,10 +189,11 @@ After the payload comes the time it was sealed, in Unix seconds by the sender's
 clock. The receiver shows a message's, or the time the message came if that is
 earlier. Older apps send no time, and read the payload alone.
 
-A payload that takes 65 254 bytes or more with its time goes in pieces of 65 254
-bytes, the last one shorter, in packets of consecutive numbers; joined in order,
-their bytes are the payload and its time. Both take at most 8 MiB, and a phone
-seals none in pieces that would have more than 8 MiB wait to be delivered. The
+A payload that takes 65 254 bytes or more with its time and what comes after it
+goes in pieces of 65 254 bytes, the last one shorter, in packets of consecutive
+numbers; joined in order, their bytes are the whole. It takes at most 8 MiB, and
+a phone seals none in pieces that would have more than 8 MiB wait to be
+delivered. The
 receiver opens the payload with its last piece. A piece that does not follow the
 one before begins anew, and a whole payload abandons the pieces before it, whose
 rest never came.
@@ -203,6 +204,14 @@ takes it back, by a Delete. Either person reacts to any message with one emoji
 at a time, by a React, and takes it back by one without an emoji. A change to a
 message the receiver no longer holds, for the conversation goes when the app
 locks, changes nothing.
+
+A message may answer another, which then comes after its time: `01` if that one
+is the sender's own, else `00`; its number; and the payload that would carry it.
+The other phone may hold it no longer, so it goes whole, as it stood when it was
+answered, without what it answered itself. The receiver shows it with the reply,
+as the sender gives it. A later Edit changes nothing in it, but a Delete takes it
+out of the replies to it as well. Older apps send none, and read the reply
+alone.
 
 One message outlives the conversation: a memo of the other phone's that its
 person did not hear to its end. It stays (@storage) until they did, until its
@@ -322,9 +331,9 @@ itself is not stored. It exists in memory, and is forgotten when the app is
 left, except during a call.
 
 A memo of the other phone's that shows, but was not heard to its end, is the one
-exception. It rests in the app's own folder with its number, its time and what
-names its pair on the phone, in a file sealed as a pair's state is, from a salt
-of its own, under the label #l("madreperla/local-memo/v1"). The file is written
+exception. It rests in the app's own folder with its number, its time, what it
+answers and what names its pair on the phone, in a file sealed as a pair's state
+is, from a salt of its own, under the label #l("madreperla/local-memo/v1"). The file is written
 before the chain moves past the memo's packets, and deleted once the memo was
 heard, or goes.
 
@@ -501,6 +510,18 @@ Its second, the offer of call $02^16$ under the key $03^32$ at that same time, i
 5a8c50d7428cbf4fd81fa6b20a0702eccffc8a04fac4604c2cdace159ac462c847424d53cded7031f79059ec612b90a6
 8ea34c8d2dc4c54bd3568fd50e81b20892df55ef81eb5172bec1bae91afa31eb2910c9773019a0598b3cabc2560c6a83
 dfbca3c6463c176ce0e90d03f3d1cbebe62acddcd0815a4daa601946375273753eb9c0369109845f00fa
+```
+
+Its third, the text `yes`, which answers the responder's first packet, the text
+`moon?`, at that same time, is
+
+```
+010000000000000000036fbf893817fd510b684a9a17168cedf7e87736121357bc128f7fc7158e48ee40401a84ea2d1e
+fc1b7852e83879dd584c7134b6f7d17826f4f749b7767a5e693ba009741b30a6ec645f1424d7fcd1e27d97bb36dedb96
+4be9fefe94dfc3b97238276ea391178d05c5d113bd21e0d6a2e882a5f9eb2b4ddf5a553e9f8619536ec3f5fba3125983
+6c38fd4052fea74e3980d9c69d3626c443f688689ea44bb8a69c84c6993672ed2a7e50d571a2247f5194bb342d52c0ca
+fe9b308df601820a61e34cc4b28aa91e980db725c887d1d34bd222724598d0c257dc3c4763744845da45c0584b603334
+9e409a06eb9999198f4af668a94e340766a46207d58ff1cd04bf79806d9bd87efad6a40045646e3d8b15
 ```
 
 *Calls.* For that call, the offerer's first datagram, which carries frame 7 and, in place of an Opus packet, the four bytes `opus`, is
