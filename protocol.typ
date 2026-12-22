@@ -182,6 +182,7 @@ with the high bit set on every byte but the last.
   [`09`], [Delete], [number of a message],
   [`0a`], [React], [`01` if the message is the sender's own, else `00`; its number; length in bytes, then one emoji in UTF-8, or nothing],
   [`0b`], [File], [length in bytes, then the name in UTF-8; length in bytes, then the bytes],
+  [`0c`], [Held], [three packet numbers $f$, $t$ and $o$: what the sender's phone holds],
 )
 
 After the payload comes the time it was sealed, in Unix seconds by the sender's
@@ -202,6 +203,16 @@ takes it back, by a Delete. Either person reacts to any message with one emoji
 at a time, by a React, and takes it back by one without an emoji. A change to a
 message the receiver no longer holds, for the conversation goes when the app
 locks, changes nothing.
+
+So a phone says what it holds, by a Held, each time its person sees new messages
+and, if it held any, as its app locks. Its person has seen the receiver's
+packets through $t$. Of the messages those carried, the phone still holds the
+ones numbered $f$ and more, and of its own the ones numbered $o$ and more; the
+others are gone. The receiver shows its person which of their messages were
+seen, and which messages are gone from the other phone; those it no longer
+changes nor reacts to. Each Held takes the place of the one before, so what an
+app stopped before it could say, the next one says. A Held is no message: no
+Held answers it.
 
 A Farewell is the last packet of a pair. Its sender unpaired: it keeps the
 pair until the server holds the Farewell, then forgets the pair, its keys and
@@ -329,7 +340,7 @@ packet's length on 4 bytes, then the packet.
   [`00`], [nothing], [it shows the notice of a message],
   [`01`], [call number (16 bytes)], [it offers this call: the phone rings],
   [`02`], [call number (16 bytes)], [it withdraws this call: the phone stops ringing],
-  [`03`], [nothing], [nothing: more pieces of its payload follow, or it is an Edit, a Delete or a React],
+  [`03`], [nothing], [nothing: more pieces of its payload follow, or it is an Edit, a Delete, a React or a Held],
 )
 
 The server keeps all the packets of a request or none, leaves out those it
@@ -371,7 +382,7 @@ colour, and by nothing else.
 No server holds a key that opens a message or a call.
 
 - *The server* sees the name of the mailbox, which side sends, the number and the
-  padded length of each packet, and so a photo's, a file's or a memo's approximate length, what each packet does to the other phone, and so which change a message or react to one, the times, the calls' numbers, when the called
+  padded length of each packet, and so a photo's, a file's or a memo's approximate length, what each packet does to the other phone, and so which change a message, react to one or say what a phone holds, the times, the calls' numbers, when the called
   phone rings and is picked up, the tokens of the push services, the pearls'
   numbers, and the phone's IP address unless it comes through a passage or
   Tor. A phone paired with several people hands the same push token to each of
@@ -385,6 +396,8 @@ No server holds a key that opens a message or a call.
   and when. The notification holds the disc of a pearl, after a telephone for a
   call, or the number of the call that rings and its pearl's number, and never
   any content.
+- *The other phone of the pair* learns when its messages are seen, and when the app
+  that holds them locks.
 - *The network* sees a connection to the server, or to the website of a passage or
   of a webtunnel bridge, or to Tor.
 
