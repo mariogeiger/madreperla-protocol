@@ -30,8 +30,8 @@
 ]
 
 Madreperla is a private messenger between phones paired two by two. Two
-phones are paired in person, then exchange short texts, photos, voice memos
-and calls, encrypted from one phone to the other. A phone may be paired with
+phones are paired in person, then exchange short texts, photos, files,
+voice memos and calls, encrypted from one phone to the other. A phone may be paired with
 several people, one pair each: every pair has its own root, channel and
 mailbox, and nothing ties one pair to another but the phone that holds them.
 This document describes all of its cryptography: the pairing, the message
@@ -79,8 +79,10 @@ body.
 
 = Pairing <pairing>
 
-The two phones are side by side and scan three QR codes off each other's
-screens. The _offerer_ shows the first and the last, the _responder_ the second.
+The two phones are side by side and scan QR codes off each other's screens. The
+_offerer_ shows the first, the _responder_ the second, and the offerer the
+last, unless the server carries it. Each phone shows an offer of its own from
+the start: the one that scans the other's becomes the responder.
 
 + The offerer generates an ephemeral ML-KEM-768 key pair $(italic("ek"),
   italic("dk"))$ and a random number $r$ of 32 bytes, and shows the text
@@ -107,6 +109,17 @@ screens. The _offerer_ shows the first and the last, the _responder_ the second.
 
 Nothing is kept until a person confirms. The root is then used to start the
 channel and is not stored.
+
+A phone cannot see that the other one scanned its code: the other one says so
+through the server, under the name of the code,
+$ italic("name")(X) = italic("KDF")(X, #l("madreperla/pair/v2/name")) $
+for a code $X$ among $O$ and $R$, from which nobody finds $X$ again. For $O$ the
+responder says nothing more, and the offerer's camera opens by itself. For $R$
+the offerer says $V$, which spares the third scan: the responder takes it as if
+scanned, or leaves it if its digest is not the one in $O$, and shows the
+digits. The two people alone confirm them. Where the server is not reached, or
+only through Tor, each touches their own phone to go on, and $V$ is
+scanned.
 
 = Messages <messages>
 
@@ -140,6 +153,11 @@ Adobe's colour transform, the comments, and whatever follows the end of the
 image. Where it was taken, when, with which camera, its thumbnails and the
 second pictures some cameras add all go.
 
+A file of any other kind goes as it is, with all it says of itself, under its
+name. The name comes from the other phone, so both keep it to the last
+component of a path, without the characters that hide or that turn the order of
+the letters, nor a dot first, and to 200 bytes.
+
 A voice memo is the microphone's sound coded with Opus, as a call's
 (@calls), in packets of 20 ms at 24 kbit/s, up to 12 kHz of sound, without
 redundancy, for the channel loses nothing. It lasts at most ten minutes; the
@@ -160,15 +178,30 @@ with the high bit set on every byte but the last.
   [`05`], [Piece], [how many pieces follow, then length in bytes, then the bytes],
   [`06`], [Memo], [how many Opus packets, then each one's length in bytes and its bytes],
   [`07`], [Farewell], [nothing],
+  [`08`], [Edit], [number of a message, length in bytes, then its new text in UTF-8],
+  [`09`], [Delete], [number of a message],
+  [`0a`], [React], [`01` if the message is the sender's own, else `00`; its number; length in bytes, then one emoji in UTF-8, or nothing],
+  [`0b`], [File], [length in bytes, then the name in UTF-8; length in bytes, then the bytes],
 )
 
-A payload of 65 254 bytes or more goes in pieces of 65 254 bytes, the last
-one shorter, in packets of consecutive numbers; joined in order, their bytes
-are the payload. A
-payload takes at most 4 MiB, and a phone seals none in pieces while 8 MiB of
-its packets wait to be delivered. The receiver opens the payload with its last
-piece. A piece that does not follow the one before begins anew, and a whole
-payload abandons the pieces before it, whose rest never came.
+After the payload comes the time it was sealed, in Unix seconds by the sender's
+clock. The receiver shows a message's, or the time the message came if that is
+earlier. Older apps send no time, and read the payload alone.
+
+A payload that takes 65 254 bytes or more with its time goes in pieces of 65 254
+bytes, the last one shorter, in packets of consecutive numbers; joined in order,
+their bytes are the payload and its time. Both take at most 8 MiB, and a phone
+seals none in pieces that would have more than 8 MiB wait to be delivered. The
+receiver opens the payload with its last piece. A piece that does not follow the
+one before begins anew, and a whole payload abandons the pieces before it, whose
+rest never came.
+
+A message, that is a text, a photo, a memo or a file, is named by the number of the
+last packet that carried it. Its sender alone changes its text, by an Edit, or
+takes it back, by a Delete. Either person reacts to any message with one emoji
+at a time, by a React, and takes it back by one without an emoji. A change to a
+message the receiver no longer holds, for the conversation goes when the app
+locks, changes nothing.
 
 A Farewell is the last packet of a pair. Its sender unpaired: it keeps the
 pair until the server holds the Farewell, then forgets the pair, its keys and
@@ -177,9 +210,10 @@ was told until its person removes the pair.
 
 == Sending and receiving
 
-The sender replaces $italic("CK")_n$ by $italic("CK")_(n+1)$ in the same write
-to storage that records the packet, before the packet leaves the phone. It
-sends the packet again, unchanged, until the server confirms that it has it.
+The sender stores the packet, then $italic("CK")_(n+1)$ in place of
+$italic("CK")_n$, before the packet leaves the phone. It sends the packet
+again, unchanged, until the server confirms that it has it. A packet found
+stored without the chain that moved past it never left, and is deleted.
 
 The receiver refuses a packet from the wrong sender, or one numbered more than
 1024 past the next packet it expects. It ignores a number it has already
@@ -195,17 +229,35 @@ A call is offered by a Call payload, with a random 16-byte number and a random
 32-byte key $k$, and taken up by an Answer payload. An offer rings for 60
 seconds, and for 60 more once the person accepts it, the time to enter the secret.
 
-Each side seals its audio under its own key:
+Each side seals its sound and pictures under its own key:
 $ k_a = italic("KDF")(k, #l("madreperla/v1/audio/a")), quad
   k_b = italic("KDF")(k, #l("madreperla/v1/audio/b")) $
 where $a$ is the offerer _of the pairing_, whoever calls. The sender counts its
 datagrams $q = 1, 2, dots$ for the call. A datagram is a header of 26 bytes, the
 version `01`, the call number, the sender, and $q$ on 8 bytes, followed by
 ChaCha20-Poly1305 of the plaintext, with the header as associated data and the
-nonce $0^4 || q$. The plaintext is the number of the audio frame on 8 bytes,
-then one Opus packet (RFC 6716) of 20 ms at 48 kHz, mono. An empty plaintext
-keeps the path open, once a second when there is nothing to say. A datagram
-takes at most 1200 bytes.
+nonce $0^4 || q$. A datagram takes at most 1200 bytes. The first byte of the
+plaintext gives its kind; numbers are big-endian.
+
+#table(
+  columns: (auto, auto, 1fr),
+  table.header[*Byte*][*Kind*][*Content*],
+  [`00`], [Sound], [the rest of the frame's number (7 bytes), which stays below $2^56$; then one Opus packet (RFC 6716) of 20 ms at 48 kHz, mono],
+  [`01`], [Piece], [flags (1 byte): 1 for a key picture, 2 and 4 for the clockwise quarter turns that show it upright; picture's number (4), piece's number from 0 (2), how many pieces (2), time it is sent in milliseconds (4); then its bytes],
+  [`02`], [Camera], [`01` if the sender's camera films, else `00`],
+  [`03`], [Report], [`01` if a key picture is needed, else `00`; pieces received (2) and lost (2) since the last report, and their mean wait on the way in milliseconds (2), or zeros; then each piece asked again: picture's number (4) and piece's (2), `ffff` for all of them],
+)
+
+Each phone says once a second what its camera does. That also keeps the path
+open when there is nothing to say.
+
+A picture is coded with H.264 (ITU-T H.264), each unit after a start code, a
+key picture's parameter sets first, and cut into pieces of 1144 bytes, the last
+one shorter. The receiver shows the pictures in their order, from a key picture
+on. It asks again for the pieces that others overtook, and for a key picture
+once one is late by half a second. The sender lowers its bit rate when a report
+says that more than a tenth of the pieces were lost or that they wait more than
+250 ms, and raises it when the way is clear, between 100 kbit/s and 1.5 Mbit/s.
 
 = Storage on the phone <storage>
 
@@ -230,20 +282,32 @@ or pattern. The phone draws a new salt $s_1$ and seals the same $K$ under the
 new secret, in place of the old seal: each key that wraps $K$ seals it once,
 and what $K$ seals stays as it is.
 
-Each pair's state $S$ (the token, the two chains, the packets not yet
-delivered, and the name and the pearl the person gave the pair's other person)
-is sealed apart, and again each time it changes, under a key of its own, from
+Each pair's state $S$ (the token, the two chains, and the name and the pearl
+the person gave the pair's other person) is sealed apart, and again each time it changes, under a key of its own, from
 a new random salt $s_2$ of 32 bytes:
 $ Seal(Expand(K, #l("madreperla/local-pair/v1") || s_2, 32),
   #l("madreperla/local-pair/v1"), S) $
 Beside it, unsealed, the phone keeps the first eight bytes of the name of the
 pair's mailbox, which names the pair on the phone.
 
+The packets the server does not yet have wait in the app's own folder, those of
+one payload in one file, with what names their pair on the phone and what each
+does to the other phone (@server). The file is sealed as a pair's state is,
+from a salt of its own, under the label #l("madreperla/local-outbox/v1"), and
+deleted once the server has all of them.
+
 The whole record is also entrusted to the operating system: on an iPhone, to
 the Keychain, for this device alone and only while it is unlocked; on Android,
 encrypted by AES-256-GCM under a key of the Android Keystore. The conversation
 itself is never stored. It exists in memory, and is forgotten when the app is
 left, except during a call.
+
+One thing leaves that memory: what the person opens outside the conversation or
+hands to another app. For that the phone writes one copy of it, in the clear, in
+the app's own temporary folder, which no other app reads but the one the person
+chose, and deletes it once done with, when the app is left, or at its next start
+if it was stopped meanwhile. What the other app or the phone's library then
+keeps is theirs.
 
 = The server <server>
 
@@ -252,10 +316,29 @@ over HTTPS, with TLS 1.3 only, the X25519MLKEM768 key exchange being preferred
 to X25519. The token, in `base64url`, is the bearer credential of every request
 that concerns the pair; the server names the mailbox by $sha(italic("token"))$
 and stores that name, never the token. It forgets packets once their recipient
-reports having seen them, and hands them over in order, up to 1 MiB in one
-answer, the packet that passes it included. Audio goes through the same server, as UDP datagrams,
-or on an HTTPS stream when datagrams do not get through; there each datagram
-follows its length on 2 bytes.
+reports having seen them.
+
+All of a phone's requests share one HTTP/2 connection. A phone posts its
+packets in order, up to 2 MiB in one request, each in an envelope:
+first what the packet does to the other phone while its app is closed, then the
+packet's length on 4 bytes, then the packet.
+
+#table(
+  columns: (auto, auto, 1fr),
+  table.header[*First byte*][*Then*][*What the packet does*],
+  [`00`], [nothing], [it shows the notice of a message],
+  [`01`], [call number (16 bytes)], [it offers this call: the phone rings],
+  [`02`], [call number (16 bytes)], [it withdraws this call: the phone stops ringing],
+  [`03`], [nothing], [nothing: more pieces of its payload follow, or it is an Edit, a Delete or a React],
+)
+
+The server keeps all the packets of a request or none, leaves out those it
+already had, and answers with the number of the last one it has. It hands them
+to the other phone in order, each after its length on 4 bytes, up to 1 MiB in
+one answer, the packet that passes it included.
+
+A call's datagrams go through the same server, as UDP datagrams, or on an HTTPS
+stream when those do not get through; there each follows its length on 2 bytes.
 
 Each phone takes the first of three roads that leads to the server. The
 encryption above is the same on all of them.
@@ -268,8 +351,13 @@ encryption above is the same on all of them.
   directly if the phone holds none. Webtunnel is a transport of the Tor Project
   that carries Tor inside an ordinary HTTPS connection to a website.
 
-The server hands the pair its passages and bridges beforehand. Audio goes as
-datagrams on the straight road alone.
+The server hands the pair its passages and bridges beforehand. A call goes as
+UDP datagrams on the straight road alone.
+
+It carries what two phones pairing say to each other before they have a token:
+at most 64 bytes under the name of a code, which whoever knows that name may
+leave or read. It keeps the first ones left there for 300 seconds, in memory
+alone, and 1024 names at most.
 
 So that the server can wake a phone whose app is closed, each phone hands it,
 under each pair's token, the token its push service gave it, and the number
@@ -283,18 +371,20 @@ colour, and by nothing else.
 No server holds a key that opens a message or a call.
 
 - *The server* sees the name of the mailbox, which side sends, the number and the
-  padded length of each packet, and so a photo's or a memo's approximate length, the times, the calls' numbers, when the called
+  padded length of each packet, and so a photo's, a file's or a memo's approximate length, what each packet does to the other phone, and so which change a message or react to one, the times, the calls' numbers, when the called
   phone rings and is picked up, the tokens of the push services, the pearls'
   numbers, and the phone's IP address unless it comes through a passage or
   Tor. A phone paired with several people hands the same push token to each of
   their mailboxes, and comes from the same address: the server can tell which
-  mailboxes belong to one phone, and so who talks with whom.
+  mailboxes belong to one phone, and so who talks with whom. As two phones
+  pair, it sees the names of their codes and the number $r$, which are random to
+  it, and that these two addresses pair.
 - *A passage* sees the phone's IP address, when it is there, and how many bytes go
   by. It sees no request, and cannot pass for the server.
 - *Apple's or Google's push service* learns that a message or a call is waiting,
-  and when. The notification holds a symbol and the disc of a pearl, or the
-  number of the call that rings and its pearl's number, and never any
-  content.
+  and when. The notification holds the disc of a pearl, after a telephone for a
+  call, or the number of the call that rings and its pearl's number, and never
+  any content.
 - *The network* sees a connection to the server, or to the website of a passage or
   of a webtunnel bridge, or to Tor.
 
@@ -317,7 +407,10 @@ screens and the cameras pairs with each phone separately, and is betrayed by the
 digits unless they happen to agree. Computing does not help. The attacker must
 commit to its own offer before seeing the responder's reply, whose secret is
 fresh, and must give the offerer a reply before seeing $r$. By then, the digits
-of both phones are beyond its choice. One attempt succeeds with a probability of
+of both phones are beyond its choice. Nor does the server gain by carrying $V$:
+the offerer reveals it only once it has scanned a reply, as when it shows it, and
+the responder takes no other number than the one $O$ commits to. A false word
+that a code was scanned opens a camera, and nothing else. One attempt succeeds with a probability of
 $10^(-12)$, and each new attempt needs the two people to start again.
 
 *The secret.* Six digits are only a million possibilities, and the patterns
@@ -326,7 +419,7 @@ guessing but does not prevent it: against someone who extracts the record, the
 protection is that of the operating system.
 
 *Traffic.* Padding hides the length of a message only within a step of 256
-bytes. The size of an audio datagram follows that of its Opus packet. The times
+bytes. The size of a call's datagram follows that of the Opus packet or of the piece of a picture in it. The times
 and the number of exchanges are visible to whoever carries them.
 
 *A compromised phone* protects nothing: it can read whatever it displays.
@@ -347,32 +440,38 @@ the values.
 c62a715eb5a85db90f106418eeccd830162738127461ffdabf8efd25f0264b76
 ```
 
+The name of the first of these texts is
+
+```
+ef861a94c4630297705aff0b76ffe66ef3559e23e98c2b501d26f0e50fb9b08e
+```
+
 *Messages.* From that root, the token is
 
 ```
 7cfc988bc61ba121ed1817a4d0eb8bb3a80cdfa3067c4dae70a70da098d9f567
 ```
 
-The offerer's first packet, the text `pearl`, is
+The offerer's first packet, the text `pearl` sealed at the time 1 800 000 000, is
 
 ```
-0100000000000000000188313b5d2037010948526f3f0acd2b983a9bf7a27ce1ba9fa58a13a677ef4f4fb65ec31fa3c0
+0100000000000000000188313b5d20370109ecf5b5398acd2b983a9bf7a27ce1ba9fa58a13a677ef4f4fb65ec31fa3c0
 7db56e7059d0cb0368c5281a10fc32279676883429038bae8c86fbed6957794e6bde2e55e90d99a3762ae2f9f9b0c45d
 2bee2f2d13b7229f21ea2ac595872443f4e86c9f1a2842824ffe13f36850fe4809d9f5884efe5e7234ac621ab4bb3e0b
 3924d3c8b1fc3b3368a6b9696c4bc45d4b5cde110ed722a5dbe8953a5f4536e3f1f747ea526ea0ccabca8a17aeab7894
 df2a14b3027faee27035916cc5a7cf6bdab5d55015840de13bf516cf97e5571801d0033cf4dab7107cda7e35339d7f5a
-314c15a4bce3b0dc56e6e04f3ccee22f57718a589b0634fc64327591be057119c0a03502c54d1168456e
+314c15a4bce3b0dc56e6e04f3ccee22f57718a589b0634fc64328507aced8ec7944f309371b1752a4e5c
 ```
 
-Its second, the offer of call $02^16$ under the key $03^32$ at the time 1 800 000 000, is
+Its second, the offer of call $02^16$ under the key $03^32$ at that same time, is
 
 ```
 01000000000000000002136dc67bb88e4cc6b5b1ebc084078c03431e73353de6316a78fd75e159552df4c9df8930d0d1
-6d2cf82cae88ce94e9184bb0a7626926e793d3a9b8404d68981e5aaebf0375e08bc6477678c9b662133a842ace242c66
+6d2cf82cae88ce94e9184bb0a7626926e7377473bec04d68981e5aaebf0375e08bc6477678c9b662133a842ace242c66
 5d39a404fff9737831db8c1cb59605359502f57156c132da093d7666061820b33f6c24f9d0326744b266c054964033e5
 5a8c50d7428cbf4fd81fa6b20a0702eccffc8a04fac4604c2cdace159ac462c847424d53cded7031f79059ec612b90a6
 8ea34c8d2dc4c54bd3568fd50e81b20892df55ef81eb5172bec1bae91afa31eb2910c9773019a0598b3cabc2560c6a83
-dfbca3c6463c176ce0e90d03f3d1cbebe62acddcd0815a4daa605a11a8e4b9af54a887588b359fa06205
+dfbca3c6463c176ce0e90d03f3d1cbebe62acddcd0815a4daa601946375273753eb9c0369109845f00fa
 ```
 
 *Calls.* For that call, the offerer's first datagram, which carries frame 7 and, in place of an Opus packet, the four bytes `opus`, is
