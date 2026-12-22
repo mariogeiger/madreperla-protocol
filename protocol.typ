@@ -204,13 +204,21 @@ at a time, by a React, and takes it back by one without an emoji. A change to a
 message the receiver no longer holds, for the conversation goes when the app
 locks, changes nothing.
 
+One message outlives the conversation: a memo of the other phone's that its
+person did not hear to its end. It stays (@storage) until they did, until its
+sender deletes it, or until the pair is forgotten.
+
 So a phone says what it holds, by a Held, each time its person sees new messages
-and, if it held any, as its app locks. Its person has seen the receiver's
-packets through $t$. Of the messages those carried, the phone still holds the
-ones numbered $f$ and more, and of its own the ones numbered $o$ and more; the
-others are gone. The receiver shows its person which of their messages were
-seen, and which messages are gone from the other phone; those it no longer
-changes nor reacts to. Each Held takes the place of the one before, so what an
+or hears a memo to its end and, if it held any, as its app locks. Its person has
+seen the receiver's packets through $t$. Of the messages those carried, the
+phone still holds the ones numbered $f$ and more, and of its own the ones
+numbered $o$ and more; the others are gone. After the time of a Held come the
+memos of which this is not true, those unheard and those that outlived an
+earlier conversation: how many, then for each its number and `01` if it was
+heard, else `00`. Older apps send none, and do not look for them. The receiver
+shows its person which of their messages were seen, or heard for a memo, and
+which messages are gone from the other phone; those it no longer changes nor
+reacts to. Each Held takes the place of the one before, so what an
 app stopped before it could say, the next one says. A Held is no message: no
 Held answers it.
 
@@ -310,8 +318,15 @@ deleted once the server has all of them.
 The whole record is also entrusted to the operating system: on an iPhone, to
 the Keychain, for this device alone and only while it is unlocked; on Android,
 encrypted by AES-256-GCM under a key of the Android Keystore. The conversation
-itself is never stored. It exists in memory, and is forgotten when the app is
+itself is not stored. It exists in memory, and is forgotten when the app is
 left, except during a call.
+
+A memo of the other phone's that shows, but was not heard to its end, is the one
+exception. It rests in the app's own folder with its number, its time and what
+names its pair on the phone, in a file sealed as a pair's state is, from a salt
+of its own, under the label #l("madreperla/local-memo/v1"). The file is written
+before the chain moves past the memo's packets, and deleted once the memo was
+heard, or goes.
 
 One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
