@@ -388,9 +388,10 @@ alone, and 1024 names at most.
 So that the server can wake a phone whose app is closed, each phone hands it,
 under each pair's token, the token its push service gave it, and the number
 of the pearl it shows that pair's other person with, from 0 to 6. The server
-adds that pearl's coloured disc to the notices of that pair: a locked phone
-paired with several people tells whom a message or a call comes from by its
-colour, and by nothing else.
+adds that pearl's coloured disc and its number to the notices of that pair: a
+locked phone paired with several people tells whom a message or a call comes
+from by its colour, and by nothing else, and the notice, touched, opens their
+conversation once the secret is entered.
 
 = What others learn <others>
 
@@ -408,9 +409,9 @@ No server holds a key that opens a message or a call.
 - *A passage* sees the phone's IP address, when it is there, and how many bytes go
   by. It sees no request, and cannot pass for the server.
 - *Apple's or Google's push service* learns that a message or a call is waiting,
-  and when. The notification holds the disc of a pearl, after a telephone for a
-  call, or the number of the call that rings and its pearl's number, and never
-  any content.
+  and when. The notification holds a pearl's number, and its disc, after a
+  telephone for a call, or the number of the call that rings, and never any
+  content.
 - *The other phone of the pair* learns when its messages are seen, and when the app
   that holds them locks.
 - *The network* sees a connection to the server, or to the website of a passage or
