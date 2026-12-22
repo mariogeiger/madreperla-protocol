@@ -287,6 +287,20 @@ once one is late by half a second. The sender lowers its bit rate when a report
 says that more than a tenth of the pieces were lost or that they wait more than
 250 ms, and raises it when the way is clear, between 100 kbit/s and 1.5 Mbit/s.
 
+*Measures.* To find what spoils a call, those begun before 28 December 2026 are
+measured, which the app says on the screen during the call. Each phone counts
+for each second, in numbers alone: the datagrams sent, received, late and lost,
+and the frames of sound rebuilt or missing; how long they wait; the loudness of
+what is said and of what is heard; the pictures' bit rate; the road taken, the
+kind of network, where the sound comes out, whether the microphone is muted and
+the phone too hot; and whether the person says that it sounds bad. Before them
+stand the phone's model and the versions of its system and of the app. Once the
+call is over, the phone hands this text to the server, under the pair's token.
+The server writes beside it what it relayed in each second of the call: how many
+datagrams and bytes from each side, how many late or lost, and whether they came
+as datagrams or on a stream. It deletes both 5 days later. No sound, no picture
+and no name is among them.
+
 = Storage on the phone <storage>
 
 The person chooses a secret, which never leaves the phone and plays no part
@@ -412,7 +426,9 @@ No server holds a key that opens a message or a call.
   numbers, and the phone's IP address unless it comes through a passage or
   Tor. A phone paired with several people hands the same push token to each of
   their mailboxes, and comes from the same address: the server can tell which
-  mailboxes belong to one phone, and so who talks with whom. As two phones
+  mailboxes belong to one phone, and so who talks with whom. Until 28 December
+  2026 it also learns a call's measures (@calls), the loudness of the voices
+  and the phones' models among them. As two phones
   pair, it sees the names of their codes and the number $r$, which are random to
   it, and that these two addresses pair.
 - *A passage* sees the phone's IP address, when it is there, and how many bytes go
