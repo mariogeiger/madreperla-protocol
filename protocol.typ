@@ -426,6 +426,12 @@ encryption above is the same on all of them.
 The server hands the pair its passages and bridges beforehand. A call goes as
 UDP datagrams on the straight road alone.
 
+While its person looks at how the phone reaches the server, the phone asks the
+server every second or two whether it is well, to tell how long an answer takes.
+The question names neither the phone nor a pair, and comes by the connection that
+all its requests share. What the phone notes of its roads meanwhile stays in its
+memory, and is forgotten when the app locks or closes.
+
 It carries what two phones pairing say to each other before they have a token:
 at most 64 bytes under the name of a code, which whoever knows that name may
 leave or read. It keeps the first ones left there for 300 seconds, in memory
