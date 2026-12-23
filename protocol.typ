@@ -260,6 +260,8 @@ again after the next unlocking.
 A call is offered by a Call payload, with a random 16-byte number and a random
 32-byte key $k$, and taken up by an Answer payload. An offer rings for 60
 seconds, and for 60 more once the person accepts it, the time to enter the secret.
+The offers of several people ring at once, also while a call is under way, which
+ends once another is taken up.
 
 Each side seals its sound and pictures under its own key:
 $ k_a = italic("KDF")(k, #l("madreperla/v1/audio/a")), quad
@@ -360,9 +362,17 @@ file begins, unsealed, with when it is to go: its files are deleted then without
 the secret, though the app is closed, or as soon after as the operating system
 wakes it, and at the latest when it next starts.
 
+A call rests there too, among the messages and sealed as they are, from its offer
+on: when it was offered, by whom, whether it was taken up and how long it lasted,
+so that the conversation tells it. It goes as a message does, but counts from when
+its person saw that it was over.
+
 Whose conversation is on the screen, so that the app opens there again, rests
 in a file sealed in the same way, under the label
-#l("madreperla/local-bookmark/v1").
+#l("madreperla/local-bookmark/v1"); the emoji its person last reacted with, so
+that they are offered first, in another, under #l("madreperla/local-emoji/v1");
+where each person's pearl lies on the screen, in a third, under
+#l("madreperla/local-necklace/v1").
 
 One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
