@@ -202,8 +202,7 @@ A message, that is a text, a photo, a memo or a file, is named by the number of 
 last packet that carried it. Its sender alone changes its text, by an Edit, or
 takes it back, by a Delete. Either person reacts to any message with one emoji
 at a time, by a React, and takes it back by one without an emoji. A change to a
-message the receiver no longer holds, for the conversation goes when the app
-locks, changes nothing.
+message the receiver no longer holds changes nothing.
 
 A message may answer another, which then comes after its time: `01` if that one
 is the sender's own, else `00`; its number; and the payload that would carry it.
@@ -213,23 +212,28 @@ as the sender gives it. A later Edit changes nothing in it, but a Delete takes i
 out of the replies to it as well. Older apps send none, and read the reply
 alone.
 
-One message outlives the conversation: a memo of the other phone's that its
-person did not hear to its end. It stays (@storage) until they did, until its
-sender deletes it, or until the pair is forgotten.
+A message goes from a phone as its app locks, or once it stayed there as long as
+its person chose for the pair, if that is later: nothing at first, or 5 minutes,
+1 or 8 hours, 1, 3 or 7 days, which count from when they sent it or saw it. The
+choice is each phone's own, and the other is not told of it. A memo of the other
+phone's counts from when its person heard it to its end, and stays until then
+whatever was chosen. A message goes before its time when its sender deletes it,
+or when the pair is forgotten.
 
 So a phone says what it holds, by a Held, each time its person sees new messages
-or hears a memo to its end and, if it held any, as its app locks. Its person has
-seen the receiver's packets through $t$. Of the messages those carried, the
-phone still holds the ones numbered $f$ and more, and of its own the ones
-numbered $o$ and more; the others are gone. After the time of a Held come the
-memos of which this is not true, those unheard and those that outlived an
-earlier conversation: how many, then for each its number and `01` if it was
-heard, else `00`. Older apps send none, and do not look for them. The receiver
-shows its person which of their messages were seen, or heard for a memo, and
-which messages are gone from the other phone; those it no longer changes nor
-reacts to. Each Held takes the place of the one before, so what an
-app stopped before it could say, the next one says. A Held is no message: no
-Held answers it.
+or hears a memo to its end, as its app locks if messages went with it, and once
+its app is unlocked if some went meanwhile. Its person has seen the receiver's
+packets through $t$. Of the messages those carried, but for memos, the phone
+still holds the ones numbered $f$ and more, and of its own the ones numbered $o$
+and more; the others are gone. After the time of a Held come the receiver's
+memos that the phone holds: how many, then for each its number and `01` if it
+was heard, else `00`. Older apps list only the memos unheard and those that
+outlived a lock, or send none, and do not look for them. The receiver shows its
+person which of their messages were seen, or heard for a memo, and which
+messages are gone from the other phone; those it no longer changes nor reacts
+to. It keeps the last Held with the pair. Each takes the place of the one
+before, so what an app stopped before it could say, the next one says. A Held is
+no message: no Held answers it.
 
 A Farewell is the last packet of a pair. Its sender unpaired: it keeps the
 pair until the server holds the Farewell, then forgets the pair, its keys and
@@ -324,9 +328,10 @@ or pattern. The phone draws a new salt $s_1$ and seals the same $K$ under the
 new secret, in place of the old seal: each key that wraps $K$ seals it once,
 and what $K$ seals stays as it is.
 
-Each pair's state $S$ (the token, the two chains, and the name and the pearl
-the person gave the pair's other person) is sealed apart, and again each time it changes, under a key of its own, from
-a new random salt $s_2$ of 32 bytes:
+Each pair's state $S$ (the token, the two chains, the name and the pearl the
+person gave the pair's other person, what the other phone last said it holds,
+and how long messages stay) is sealed apart, and again each time it changes,
+under a key of its own, from a new random salt $s_2$ of 32 bytes:
 $ Seal(Expand(K, #l("madreperla/local-pair/v1") || s_2, 32),
   #l("madreperla/local-pair/v1"), S) $
 Beside it, unsealed, the phone keeps the first eight bytes of the name of the
@@ -341,15 +346,19 @@ deleted once the server has all of them.
 The whole record is also entrusted to the operating system: on an iPhone, to
 the Keychain, for this device alone and only while it is unlocked; on Android,
 encrypted by AES-256-GCM under a key of the Android Keystore. The conversation
-itself is not stored. It exists in memory, and is forgotten when the app is
+itself is not in it. It exists in memory, and is forgotten when the app is
 left, except during a call.
 
-A memo of the other phone's that shows, but was not heard to its end, is the one
-exception. It rests in the app's own folder with its number, its time, what it
-answers and what names its pair on the phone, in a file sealed as a pair's state
-is, from a salt of its own, under the label #l("madreperla/local-memo/v1"). The file is written
-before the chain moves past the memo's packets, and deleted once the memo was
-heard, or goes.
+A message that is to stay longer rests in the app's own folder, with its number,
+its times, what it answers, its reactions and what names its pair on the phone,
+in a file sealed as a pair's state is, from a salt of its own, under the label
+#l("madreperla/local-message/v1"). The bytes of a photo, a memo or a file, and
+those of the one it answers, are each in a file of their own, sealed likewise
+under the label #l("madreperla/local-attachment/v1"). The other phone's messages
+are written before the chain moves past their packets. The name of a message's
+file begins, unsealed, with when it is to go: its files are deleted then without
+the secret, though the app is closed, or as soon after as the operating system
+wakes it, and at the latest when it next starts.
 
 One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
@@ -437,8 +446,9 @@ No server holds a key that opens a message or a call.
   and when. The notification holds a pearl's number, and its disc, after a
   telephone for a call, or the number of the call that rings, and never any
   content.
-- *The other phone of the pair* learns when its messages are seen, and when the app
-  that holds them locks.
+- *The other phone of the pair* learns when its messages are seen, and when they
+  went: as the app that held them locked or, for those that stayed longer, when
+  it was next unlocked.
 - *The network* sees a connection to the server, or to the website of a passage or
   of a webtunnel bridge, or to Tor.
 
@@ -450,7 +460,10 @@ closed. Tor itself is not claimed to have this property.
 
 *Past messages.* Each message key is used once, and the chains only move forward.
 Whoever copies a phone's state cannot open the packets already sent or already
-seen.
+seen. The messages that a phone's person chose to keep for a while can be read
+there meanwhile by whoever has the phone and its secret, as those on the screen.
+Once deleted, their files may leave traces in the phone's memory until it writes
+over them, which only the storage key opens.
 
 *Future messages.* No new key exchange follows the pairing. Whoever copies the
 current state of a phone can open what follows, until the two phones are paired
