@@ -360,6 +360,10 @@ file begins, unsealed, with when it is to go: its files are deleted then without
 the secret, though the app is closed, or as soon after as the operating system
 wakes it, and at the latest when it next starts.
 
+Whose conversation is on the screen, so that the app opens there again, rests
+in a file sealed in the same way, under the label
+#l("madreperla/local-bookmark/v1").
+
 One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
 the app's own temporary folder, which no other app reads but the one the person
