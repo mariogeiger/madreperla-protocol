@@ -321,7 +321,9 @@ $ Seal("Argon2id"("secret", s_1), #l("madreperla/local-storage-key/v1"), K) $
 with Argon2id version 1.3, 64 MiB of memory, 3 passes, 1 lane and 32 bytes of
 output, beside which of the two reads the secret. After each wrong secret the
 phone waits longer before the next attempt: 1 second, then twice as long each
-time, up to one hour. The attempt is recorded before the key is derived; a
+time, up to one hour. It counts them on the clock that runs since it was
+started, which no one can set; started again, it waits the whole delay from
+then. The attempt is recorded before the key is derived; a
 secret that the lock cannot read, such as a PIN where a pattern is asked, costs
 none.
 
@@ -390,6 +392,16 @@ that concerns the pair; the server names the mailbox by $sha(italic("token"))$
 and stores that name, never the token. It forgets packets once their recipient
 reports having seen them.
 
+The server serves a circle: the pairs it knows, and each new pair that one of
+them vouches for. A phone whose new pair is refused asks, under the token of
+another of its pairs, that the mailbox of that name be served too; either phone
+of the pair may do so. Whoever pairs with someone of the circle is thus in it,
+and two people who know no one there cannot begin between themselves. A
+stranger's requests leave nothing on the server, and learn no passage and no
+bridge. The server does not keep which pair vouched for which. The first pair of
+all has none to vouch for it: the server's owner lets it in, by opening the
+circle to whoever asks for a few minutes.
+
 All of a phone's requests share one HTTP/2 connection. A phone posts its
 packets in order, up to 2 MiB in one request, each in an envelope:
 first what the packet does to the other phone while its app is closed, then the
@@ -455,7 +467,8 @@ No server holds a key that opens a message or a call.
   numbers, and the phone's IP address unless it comes through a passage or
   Tor. A phone paired with several people hands the same push token to each of
   their mailboxes, and comes from the same address: the server can tell which
-  mailboxes belong to one phone, and so who talks with whom. Until 28 December
+  mailboxes belong to one phone, and so who talks with whom; so it can as one
+  vouches for another. Until 28 December
   2026 it also learns a call's measures (@calls), the loudness of the voices
   and the phones' models among them. As two phones
   pair, it sees the names of their codes and the number $r$, which are random to
@@ -504,6 +517,10 @@ $10^(-12)$, and each new attempt needs the two people to start again.
 389 112. Argon2id slows down
 guessing but does not prevent it: against someone who extracts the record, the
 protection is that of the operating system.
+
+*The circle* protects the server from strangers, and no message from anyone:
+what a pair says is sealed alike from the server and from the rest of the
+circle. No one leaves it: a pair once served stays so, and may vouch.
 
 *Traffic.* Padding hides the length of a message only within a step of 256
 bytes. The size of a call's datagram follows that of the Opus packet or of the piece of a picture in it. The times
