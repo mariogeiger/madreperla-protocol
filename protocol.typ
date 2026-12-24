@@ -305,14 +305,13 @@ measured, which the app says on the screen during the call. Each phone counts
 for each second, in numbers alone: the datagrams sent, received, late and lost,
 and the frames of sound rebuilt or missing; how long they wait; the loudness of
 what is said and of what is heard; the pictures' bit rate; the road taken, the
-kind of network, where the sound comes out, whether the microphone is muted and
-the phone too hot; and whether the person says that it sounds bad. Before them
-stand the phone's model and the versions of its system and of the app. Once the
-call is over, the phone hands this text to the server, under the pair's token.
-The server writes beside it what it relayed in each second of the call: how many
-datagrams and bytes from each side, how many late or lost, and whether they came
-as datagrams or on a stream. It deletes both 5 days later. No sound, no picture
-and no name is among them.
+kind of network, where the sound comes out, and whether the microphone is muted
+and the phone too hot. Before them stand the phone's model and the versions of
+its system and of the app. Once the call is over, the phone hands this text to
+the server, under the pair's token. The server writes beside it what it relayed
+in each second of the call: how many datagrams and bytes from each side, how
+many late or lost, and whether they came as datagrams or on a stream. It deletes
+both 5 days later. No sound, no picture and no name is among them.
 
 = Storage on the phone <storage>
 
