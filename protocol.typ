@@ -277,9 +277,10 @@ plaintext gives its kind; numbers are big-endian.
   columns: (auto, auto, 1fr),
   table.header[*Byte*][*Kind*][*Content*],
   [`00`], [Sound], [the rest of the frame's number (7 bytes), which stays below $2^56$; then one Opus packet (RFC 6716) of 20 ms at 48 kHz, mono],
-  [`01`], [Piece], [flags (1 byte): 1 for a key picture, 2 and 4 for the clockwise quarter turns that show it upright; picture's number (4), piece's number from 0 (2), how many pieces (2), time it is sent in milliseconds (4); then its bytes],
-  [`02`], [Camera], [`01` if the sender's camera films, else `00`],
+  [`01`], [Piece], [flags (1 byte): 1 for a key picture, 2 and 4 for the clockwise quarter turns that show it upright; picture's number (4), piece's number from 0 (2), how many pieces (2), time it is sent in milliseconds (4); then its bytes. One of a picture of no pieces carries nothing, and only fills the way],
+  [`02`], [Camera], [`01` if the sender's camera films, else `00`; then `01`, since the sender tells of arrivals: apps before 0.1.93 do not, and leave it out],
   [`03`], [Report], [`01` if a key picture is needed, else `00`; pieces received (2) and lost (2) since the last report, and their mean wait on the way in milliseconds (2), or zeros; then each piece asked again: picture's number (4) and piece's (2), `ffff` for all of them],
+  [`04`], [Arrivals], [a datagram's $q$ (8); when the soonest of those told of came, by the sender's clock, in quarters of a millisecond (4); then, for each datagram from $q$ on, how much later than the soonest it came, in quarters of a millisecond (2), or `ffff` if it did not],
 )
 
 Each phone says once a second what its camera does. That also keeps the path
@@ -289,9 +290,15 @@ A picture is coded with H.264 (ITU-T H.264), each unit after a start code, a
 key picture's parameter sets first, and cut into pieces of 1144 bytes, the last
 one shorter. The receiver shows the pictures in their order, from a key picture
 on. It asks again for the pieces that others overtook, and for a key picture
-once one is late by half a second. The sender lowers its bit rate when a report
-says that more than a tenth of the pieces were lost or that they wait more than
-250 ms, and raises it when the way is clear, between 100 kbit/s and 1.5 Mbit/s.
+once one is late by half a second; what stays unanswered is asked for again
+later and later, by the time that answers take (RFC 6298).
+
+A phone that receives pictures tells ten times a second when each datagram came,
+sound included. From this the sender finds how fast its camera may film, between
+100 kbit/s and 1.5 Mbit/s, by Google's congestion control, as in WebRTC. For an
+app that tells of no arrivals, it lowers its bit rate when a report says that more
+than a tenth of the pieces were lost or that they wait more than 250 ms, and
+raises it when the way is clear.
 
 *Measures.* To find what spoils a call, those begun before 28 December 2026 are
 measured, which the app says on the screen during the call. Each phone counts
