@@ -374,7 +374,9 @@ in a file sealed in the same way, under the label
 #l("madreperla/local-bookmark/v1"); the emoji its person last reacted with, so
 that they are offered first, in another, under #l("madreperla/local-emoji/v1");
 where each person's pearl lies on the screen, in a third, under
-#l("madreperla/local-necklace/v1").
+#l("madreperla/local-necklace/v1"); and the text being written to each person,
+with the number of the message it answers, until it is sent or erased, in a
+fourth, under #l("madreperla/local-drafts/v1").
 
 One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
