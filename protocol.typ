@@ -214,8 +214,8 @@ alone.
 
 A message goes from a phone as its app locks, or once it stayed there as long as
 its person chose for the pair, if that is later: nothing at first, or 5 minutes,
-1 or 8 hours, 1, 3 or 7 days, which count from when they sent it or saw it. The
-choice is each phone's own, and the other is not told of it. A memo of the other
+1 or 8 hours, 1, 3 or 7 days, which count from when they sent it or saw it, or
+without end. The choice is each phone's own, and the other is not told of it. A memo of the other
 phone's counts from when its person heard it to its end, and stays until then
 whatever was chosen. A message goes before its time when its sender deletes it,
 or when the pair is forgotten.
@@ -501,8 +501,9 @@ closed. Tor itself is not claimed to have this property.
 
 *Past messages.* Each message key is used once, and the chains only move forward.
 Whoever copies a phone's state cannot open the packets already sent or already
-seen. The messages that a phone's person chose to keep for a while can be read
-there meanwhile by whoever has the phone and its secret, as those on the screen.
+seen. The messages that a phone's person chose to keep, for a while or without end,
+can be read there meanwhile by whoever has the phone and its secret, as those on
+the screen.
 Once deleted, their files may leave traces in the phone's memory until it writes
 over them, which only the storage key opens.
 
