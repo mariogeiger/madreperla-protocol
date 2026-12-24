@@ -158,6 +158,12 @@ name. The name comes from the other phone, so both keep it to the last
 component of a path, without the characters that hide or that turn the order of
 the letters, nor a dot first, and to 200 bytes.
 
+A file that is too long for packets, and a video, cross beside them, as freights
+(@freights): the packet carries only what names the freight and what opens it. A
+video is an MP4 that the phone codes anew, kept to its pictures and its sound:
+the boxes that say anything else, and the tracks that are neither, are blanked,
+and the times it was made set to zero.
+
 A voice memo is the microphone's sound coded with Opus, as a call's
 (@calls), in packets of 20 ms at 24 kbit/s, up to 12 kHz of sound, without
 redundancy, for the channel loses nothing. It lasts at most ten minutes; the
@@ -183,7 +189,12 @@ with the high bit set on every byte but the last.
   [`0a`], [React], [`01` if the message is the sender's own, else `00`; its number; length in bytes, then one emoji in UTF-8, or nothing],
   [`0b`], [File], [length in bytes, then the name in UTF-8; length in bytes, then the bytes],
   [`0c`], [Held], [three packet numbers $f$, $t$ and $o$: what the sender's phone holds],
+  [`0d`], [Freight], [length in bytes, then a file's name in UTF-8; its waybill],
+  [`0e`], [Video], [how long it plays, in milliseconds; length in bytes, then one of its pictures, a JPEG as a photo's; its waybill],
 )
+
+A waybill is the freight's number (16 bytes), its key (32 bytes), and how many
+bytes it is.
 
 After the payload comes the time it was sealed, in Unix seconds by the sender's
 clock. The receiver shows a message's, or the time the message came if that is
@@ -198,7 +209,7 @@ receiver opens the payload with its last piece. A piece that does not follow the
 one before begins anew, and a whole payload abandons the pieces before it, whose
 rest never came.
 
-A message, that is a text, a photo, a memo or a file, is named by the number of the
+A message, that is a text, a photo, a memo, a file or a video, is named by the number of the
 last packet that carried it. Its sender alone changes its text, by an Edit, or
 takes it back, by a Delete. Either person reacts to any message with one emoji
 at a time, by a React, and takes it back by one without an emoji. A change to a
@@ -217,17 +228,19 @@ its person chose for the pair, if that is later: nothing at first, or 5 minutes,
 1 or 8 hours, 1, 3 or 7 days, which count from when they sent it or saw it, or
 without end. The choice is each phone's own, and the other is not told of it. A memo of the other
 phone's counts from when its person heard it to its end, and stays until then
-whatever was chosen. A message goes before its time when its sender deletes it,
+whatever was chosen. One whose freight has yet to cross stays until it has, on
+both phones: its sender's counts from when the server has all of it, and the
+receiver's from when its person saw it whole. A message goes before its time when its sender deletes it,
 or when the pair is forgotten.
 
 So a phone says what it holds, by a Held, each time its person sees new messages
 or hears a memo to its end, as its app locks if messages went with it, and once
 its app is unlocked if some went meanwhile. Its person has seen the receiver's
-packets through $t$. Of the messages those carried, but for memos, the phone
+packets through $t$. Of the messages those carried, but for memos and freights, the phone
 still holds the ones numbered $f$ and more, and of its own the ones numbered $o$
 and more; the others are gone. After the time of a Held come the receiver's
-memos that the phone holds: how many, then for each its number and `01` if it
-was heard, else `00`. Older apps list only the memos unheard and those that
+memos and freights that the phone holds: how many, then for each its number and
+`01` if it was heard, or seen whole, else `00`. Older apps list only the memos unheard and those that
 outlived a lock, or send none, and do not look for them. The receiver shows its
 person which of their messages were seen, or heard for a memo, and which
 messages are gone from the other phone; those it no longer changes nor reacts
@@ -362,7 +375,7 @@ left, except during a call.
 A message that is to stay longer rests in the app's own folder, with its number,
 its times, what it answers, its reactions and what names its pair on the phone,
 in a file sealed as a pair's state is, from a salt of its own, under the label
-#l("madreperla/local-message/v1"). The bytes of a photo, a memo or a file, and
+#l("madreperla/local-message/v1"). The bytes of a photo, a memo, a file or a video's picture, and
 those of the one it answers, are each in a file of their own, sealed likewise
 under the label #l("madreperla/local-attachment/v1"). The other phone's messages
 are written before the chain moves past their packets. The name of a message's
@@ -388,8 +401,33 @@ One thing leaves that memory: what the person opens outside the conversation or
 hands to another app. For that the phone writes one copy of it, in the clear, in
 the app's own temporary folder, which no other app reads but the one the person
 chose, and deletes it once done with, when the app is left, or at its next start
-if it was stopped meanwhile. What the other app or the phone's library then
+if it was stopped meanwhile. A video played in the conversation is opened piece
+by piece, in memory alone. What the other app or the phone's library then
 keeps is theirs.
+
+Before it is sent, a video chosen, and a file too long to be held in memory
+where the phone must copy it first, lie in the clear in a temporary folder of
+the app's own that no other app reads, while the one is coded anew and either is
+sealed. They are deleted once that is done, or at the app's next start if it was
+stopped meanwhile. The same holds for what is saved to the phone's library.
+
+= Freights <freights>
+
+A freight is a video or a file of at most 1 GiB. Its sender draws a number
+$italic("id")$ of 16 bytes and a key $F$ of 32 bytes, and cuts it into chunks
+$c_0, c_1, dots$ of 262 144 bytes, the last one shorter. Chunk $n$, with $n$ on
+8 bytes, becomes
+$ Seal(Expand(F, #l("madreperla/v1/freight") || n, 32), italic("id"), c_n) $
+
+It is sealed once. What rests on both phones and what crosses is the same, chunk
+after chunk; the key is in the message alone, and goes with it. The receiver
+takes a chunk only if it opens under its own number, and the waybill says how
+many there are and how long the last one is: none can be altered, moved or left
+out unseen.
+
+Chunks cross while the app is open, but not during a call. The sender posts those
+the server does not have; the receiver takes them as they come, while others are
+still on their way. Either goes on from where it stopped.
 
 = The server <server>
 
@@ -428,6 +466,11 @@ The server keeps all the packets of a request or none, leaves out those it
 already had, and answers with the number of the last one it has. It hands them
 to the other phone in order, each after its length on 4 bytes, up to 1 MiB in
 one answer, the packet that passes it included.
+
+It keeps a freight's chunks under the pair's mailbox and the freight's number. It
+forgets a freight when the receiver has it whole, when
+its sender takes its message back, or 30 days after its last chunk came. It keeps
+at most 4 GiB of them for a pair, and refuses more until some are taken.
 
 A call's datagrams go through the same server, as UDP datagrams, or on an HTTPS
 stream when those do not get through; there each follows its length on 2 bytes.
@@ -470,7 +513,7 @@ conversation once the secret is entered.
 No server holds a key that opens a message or a call.
 
 - *The server* sees the name of the mailbox, which side sends, the number and the
-  padded length of each packet, and so a photo's, a file's or a memo's approximate length, what each packet does to the other phone, and so which change a message, react to one or say what a phone holds, the times, the calls' numbers, when the called
+  padded length of each packet, and so a photo's, a file's or a memo's approximate length, what each packet does to the other phone, and so which change a message, react to one or say what a phone holds, the number, the length and the progress of each freight, the times, the calls' numbers, when the called
   phone rings and is picked up, the tokens of the push services, the pearls'
   numbers, and the phone's IP address unless it comes through a passage or
   Tor. A phone paired with several people hands the same push token to each of
@@ -597,6 +640,12 @@ fc1b7852e83879dd584c7134b6f7d17826f4f749b7767a5e693ba009741b30a6ec645f1424d7fcd1
 6c38fd4052fea74e3980d9c69d3626c443f688689ea44bb8a69c84c6993672ed2a7e50d571a2247f5194bb342d52c0ca
 fe9b308df601820a61e34cc4b28aa91e980db725c887d1d34bd222724598d0c257dc3c4763744845da45c0584b603334
 9e409a06eb9999198f4af668a94e340766a46207d58ff1cd04bf79806d9bd87efad6a40045646e3d8b15
+```
+
+*Freights.* With $italic("id") = 08^16$ and $F = 07^32$, the first chunk of a freight that is the text `pearl` is
+
+```
+458a50aee0d0775d0aa2a550534f817853c75c9055
 ```
 
 *Calls.* For that call, the offerer's first datagram, which carries frame 7 and, in place of an Opus packet, the four bytes `opus`, is
