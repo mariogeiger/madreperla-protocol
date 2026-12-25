@@ -224,9 +224,9 @@ out of the replies to it as well. Older apps send none, and read the reply
 alone.
 
 A message goes from a phone as its app locks, or once it stayed there as long as
-its person chose for the pair, if that is later: nothing at first, or 5 minutes,
-1 or 8 hours, 1, 3 or 7 days, which count from when they sent it or saw it, or
-without end. The choice is each phone's own, and the other is not told of it. A memo of the other
+its person chose for the pair, if that is later: without end at first, or
+nothing, 5 minutes, 1 or 8 hours, 1, 3 or 7 days, which count from when they sent
+it or saw it. The choice is each phone's own, and the other is not told of it. A memo of the other
 phone's counts from when its person heard it to its end, and stays until then
 whatever was chosen. One whose freight has yet to cross stays until it has, on
 both phones: its sender's counts from when the server has all of it, and the
