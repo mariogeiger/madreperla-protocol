@@ -230,18 +230,23 @@ it or saw it. The choice is each phone's own, and the other is not told of it. A
 phone's counts from when its person heard it to its end, and stays until then
 whatever was chosen. One whose freight has yet to cross stays until it has, on
 both phones: its sender's counts from when the server has all of it, and the
-receiver's from when its person saw it whole. A message goes before its time when its sender deletes it,
-or when the pair is forgotten.
+receiver's from when its person saw it whole. A message that the person of a phone
+saves stays there without end, whoever said it, until they no longer do: it then
+goes in its time or, if that is past, as the app locks. A message goes before its
+time, saved or not, when its sender deletes it, or when the pair is forgotten.
 
 So a phone says what it holds, by a Held, each time its person sees new messages
 or hears a memo to its end, as its app locks if messages went with it, and once
 its app is unlocked if some went meanwhile. Its person has seen the receiver's
-packets through $t$. Of the messages those carried, but for memos and freights, the phone
-still holds the ones numbered $f$ and more, and of its own the ones numbered $o$
-and more; the others are gone. After the time of a Held come the receiver's
-memos and freights that the phone holds: how many, then for each its number and
-`01` if it was heard, or seen whole, else `00`. Older apps list only the memos unheard and those that
-outlived a lock, or send none, and do not look for them. The receiver shows its
+packets through $t$. Of the messages those carried, but for memos, freights and
+those it saved, the phone still holds the ones numbered $f$ and more, and of its
+own, but for those it saved, the ones numbered $o$ and more; the others are gone.
+After the time of a Held come the receiver's messages that the phone holds and
+tells apart, its memos, its freights and those saved: how many, then for each its
+number and `01` if it was seen, or for a memo heard, or for a freight seen whole,
+else `00`. Then come the phone's own messages that it saved: how many, then the
+number of each. Older apps send only the first of these lists, or only part of it, or
+none, and do not look for what they do not send. The receiver shows its
 person which of their messages were seen, or heard for a memo, and which
 messages are gone from the other phone; those it no longer changes nor reacts
 to. It keeps the last Held with the pair. Each takes the place of the one
@@ -373,7 +378,7 @@ itself is not in it. It exists in memory, and is forgotten when the app is
 left, except during a call.
 
 A message that is to stay longer rests in the app's own folder, with its number,
-its times, what it answers, its reactions and what names its pair on the phone,
+its times, what it answers, its reactions, whether it is saved and what names its pair on the phone,
 in a file sealed as a pair's state is, from a salt of its own, under the label
 #l("madreperla/local-message/v1"). The bytes of a photo, a memo, a file or a video's picture, and
 those of the one it answers, are each in a file of their own, sealed likewise
