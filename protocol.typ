@@ -237,7 +237,7 @@ time, saved or not, when its sender deletes it, or when the pair is forgotten.
 
 So a phone says what it holds, by a Held, each time its person sees new messages
 or hears a memo to its end, as its app locks if messages went with it, and once
-its app is unlocked if some went meanwhile. Its person has seen the receiver's
+its app is unlocked if some went, or were heard, meanwhile. Its person has seen the receiver's
 packets through $t$. Of the messages those carried, but for memos, freights and
 those it saved, the phone still holds the ones numbered $f$ and more, and of its
 own, but for those it saved, the ones numbered $o$ and more; the others are gone.
@@ -376,6 +376,13 @@ the Keychain, for this device alone and only while it is unlocked; on Android,
 encrypted by AES-256-GCM under a key of the Android Keystore. The conversation
 itself is not in it. It exists in memory, and is forgotten when the app is
 left, except during a call.
+
+The sound of a memo that plays as the app is left stays in memory alone, and goes
+on to its end though the app locks. Meanwhile the phone's locked screen and its
+notices show the disc and the pearl of whom it is said with, and let whoever
+holds the phone pause it, go on with it or move within it, without the secret.
+Paused for more than ten minutes, it is heard no more without the secret. One that
+ends meanwhile counts from then, and the next unlocking tells the other phone.
 
 A message that is to stay longer rests in the app's own folder, with its number,
 its times, what it answers, its reactions, whether it is saved and what names its pair on the phone,
