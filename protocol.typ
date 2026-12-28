@@ -184,7 +184,7 @@ with the high bit set on every byte but the last.
   [`05`], [Piece], [how many pieces follow, then length in bytes, then the bytes],
   [`06`], [Memo], [how many Opus packets, then each one's length in bytes and its bytes],
   [`07`], [Farewell], [nothing],
-  [`08`], [Edit], [number of a message, length in bytes, then its new text in UTF-8],
+  [`08`], [Edit], [number of a message, length in bytes, then its new text in UTF-8, or what it says if it is a memo],
   [`09`], [Delete], [number of a message],
   [`0a`], [React], [`01` if the message is the sender's own, else `00`; its number; length in bytes, then one emoji in UTF-8, or nothing],
   [`0b`], [File], [length in bytes, then the name in UTF-8; length in bytes, then the bytes],
@@ -214,6 +214,13 @@ last packet that carried it. Its sender alone changes its text, by an Edit, or
 takes it back, by a Delete. Either person reacts to any message with one emoji
 at a time, by a React, and takes it back by one without an emoji. A change to a
 message the receiver no longer holds changes nothing.
+
+An Edit of a memo changes nothing in it: it says in words what the memo does, and
+follows it where its sender asked for that. The receiver shows them beneath the
+memo. Older apps ignore it. An iPhone whose system can writes down by itself what
+the other phone's memos say, if they came without words, and before its person
+sends one; it does so on the phone alone, by the models that the system keeps,
+and tells the other phone nothing of it.
 
 A message may answer another, which then comes after its time: `01` if that one
 is the sender's own, else `00`; its number; and the payload that would carry it.
@@ -385,7 +392,8 @@ Paused for more than ten minutes, it is heard no more without the secret. One th
 ends meanwhile counts from then, and the next unlocking tells the other phone.
 
 A message that is to stay longer rests in the app's own folder, with its number,
-its times, what it answers, its reactions, whether it is saved and what names its pair on the phone,
+its times, what it answers, its reactions, whether it is saved, what a memo says in
+words and what names its pair on the phone,
 in a file sealed as a pair's state is, from a salt of its own, under the label
 #l("madreperla/local-message/v1"). The bytes of a photo, a memo, a file or a video's picture, and
 those of the one it answers, are each in a file of their own, sealed likewise
@@ -548,6 +556,8 @@ No server holds a key that opens a message or a call.
   and when; Apple's, also how many wait unseen on that iPhone. The notification holds a pearl's number, and its disc, after a
   telephone for a call, or the number of the call that rings, and never any
   content.
+- *Apple* learns which languages an iPhone writes memos down in, as the system
+  fetches their models from it; never what is said.
 - *The other phone of the pair* learns when its messages are seen, and when they
   went: as the app that held them locked or, for those that stayed longer, when
   it was next unlocked.
