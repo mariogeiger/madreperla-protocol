@@ -217,10 +217,10 @@ message the receiver no longer holds changes nothing.
 
 An Edit of a memo changes nothing in it: it says in words what the memo does, and
 follows it where its sender asked for that. The receiver shows them beneath the
-memo. Older apps ignore it. An iPhone whose system can writes down by itself what
-the other phone's memos say, if they came without words, and before its person
-sends one; it does so on the phone alone, by the models that the system keeps,
-and tells the other phone nothing of it.
+memo. Older apps ignore it. An iPhone whose system can writes down what its person
+says as they record a memo, and what one of the other phone's says once they ask
+for it; it does so on the phone alone, by the models that the system keeps. A memo
+whose person could read what it says counts as heard.
 
 A message may answer another, which then comes after its time: `01` if that one
 is the sender's own, else `00`; its number; and the payload that would carry it.
@@ -234,7 +234,7 @@ A message goes from a phone as its app locks, or once it stayed there as long as
 its person chose for the pair, if that is later: without end at first, or
 nothing, 5 minutes, 1 or 8 hours, 1, 3 or 7 days, which count from when they sent
 it or saw it. The choice is each phone's own, and the other is not told of it. A memo of the other
-phone's counts from when its person heard it to its end, and stays until then
+phone's counts from when its person heard it to its end, or read it, and stays until then
 whatever was chosen. One whose freight has yet to cross stays until it has, on
 both phones: its sender's counts from when the server has all of it, and the
 receiver's from when its person saw it whole. A message that the person of a phone
@@ -243,7 +243,7 @@ goes in its time or, if that is past, as the app locks. A message goes before it
 time, saved or not, when its sender deletes it, or when the pair is forgotten.
 
 So a phone says what it holds, by a Held, each time its person sees new messages
-or hears a memo to its end, as its app locks if messages went with it, and once
+or hears a memo to its end or reads it, as its app locks if messages went with it, and once
 its app is unlocked if some went, or were heard, meanwhile. Its person has seen the receiver's
 packets through $t$. Of the messages those carried, but for memos, freights and
 those it saved, the phone still holds the ones numbered $f$ and more, and of its
