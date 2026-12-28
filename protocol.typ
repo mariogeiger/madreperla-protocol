@@ -461,10 +461,10 @@ packet's length on 4 bytes, then the packet.
 #table(
   columns: (auto, auto, 1fr),
   table.header[*First byte*][*Then*][*What the packet does*],
-  [`00`], [nothing], [it shows the notice of a message],
+  [`00`], [nothing], [it shows the notice of a message, or that the other phone unpaired],
   [`01`], [call number (16 bytes)], [it offers this call: the phone rings],
   [`02`], [call number (16 bytes)], [it withdraws this call: the phone stops ringing],
-  [`03`], [nothing], [nothing: more pieces of its payload follow, or it is an Edit, a Delete, a React or a Held],
+  [`03`], [nothing], [nothing: more pieces of its payload follow, or it is an Edit, a Delete, a React, a Held, an Answer, or a Hang up that withdraws no call],
 )
 
 The server keeps all the packets of a request or none, leaves out those it
@@ -513,6 +513,12 @@ locked phone paired with several people tells whom a message or a call comes
 from by its colour, and by nothing else, and the notice, touched, opens their
 conversation once the secret is entered.
 
+The notice of a message brings an iPhone, for the app's icon, how many messages,
+missed calls and Farewells wait there unseen, from all of its pairs. The server
+counts them from what each packet does to the closed app, among the mailboxes to
+which that phone handed the same push token, and keeps beside each mailbox the
+numbers of the packets that count until they are seen.
+
 = What others learn <others>
 
 No server holds a key that opens a message or a call.
@@ -532,7 +538,7 @@ No server holds a key that opens a message or a call.
 - *A passage* sees the phone's IP address, when it is there, and how many bytes go
   by. It sees no request, and cannot pass for the server.
 - *Apple's or Google's push service* learns that a message or a call is waiting,
-  and when. The notification holds a pearl's number, and its disc, after a
+  and when; Apple's, also how many wait unseen on that iPhone. The notification holds a pearl's number, and its disc, after a
   telephone for a call, or the number of the call that rings, and never any
   content.
 - *The other phone of the pair* learns when its messages are seen, and when they
