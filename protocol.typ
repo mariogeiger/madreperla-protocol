@@ -449,6 +449,12 @@ Chunks cross while the app is open, but not during a call. The sender posts thos
 the server does not have; the receiver takes them as they come, while others are
 still on their way. Either goes on from where it stopped.
 
+Those that cross as the app is left go on though it locks, as long as the operating
+system lets it run and some cross. For that alone the app keeps their waybills and the
+pair's token in memory, until they crossed or the app is unlocked, and nothing
+else of what it held. Meanwhile the phone's notices show how much of them crossed,
+and let whoever holds the phone stop it, but tell neither what crosses nor with whom.
+
 = The server <server>
 
 A server keeps each packet until the other phone takes it. The phone reaches it
