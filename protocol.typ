@@ -603,7 +603,8 @@ what a pair says is sealed alike from the server and from the rest of the
 circle. No one leaves it: a pair once served stays so, and may vouch.
 
 *Traffic.* Padding hides the length of a message only within a step of 256
-bytes. The size of a call's datagram follows that of the Opus packet or of the piece of a picture in it. The times
+bytes. The size of a call's datagram follows that of the Opus packet or of the piece of a picture in it,
+and each is marked as voice or as video (RFC 8837), so that a busy network may hurry it. The times
 and the number of exchanges are visible to whoever carries them.
 
 *A compromised phone* protects nothing: it can read whatever it displays.
